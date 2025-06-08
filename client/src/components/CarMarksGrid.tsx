@@ -1,16 +1,20 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { carsApi } from '../services/carsApi';
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { carsApi } from "../services/carsApi";
 
-const ITEMS_PER_PAGE = 35; // 7x5 сетка
+const ITEMS_PER_PAGE = 35; // 7x5 сеткаf
 
 const CarMarksGrid = () => {
   const [showAll, setShowAll] = useState(false);
 
-  const { data: marksData, isLoading, error } = useQuery({
-    queryKey: ['carMarks'],
-    queryFn: carsApi.getMarks
+  const {
+    data: marksData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["carMarks"],
+    queryFn: carsApi.getMarks,
   });
 
   if (isLoading) {
@@ -18,7 +22,9 @@ const CarMarksGrid = () => {
   }
 
   if (error) {
-    return <div className="text-center text-red-500">Ошибка при загрузке марок</div>;
+    return (
+      <div className="text-center text-red-500">Ошибка при загрузке марок</div>
+    );
   }
 
   const marks = marksData?.data || [];
@@ -37,13 +43,10 @@ const CarMarksGrid = () => {
           </Link>
         ))}
       </div>
-      
+
       {marks.length > ITEMS_PER_PAGE && !showAll && (
         <div className="text-center">
-          <button
-            onClick={() => setShowAll(true)}
-            className="btn btn-primary"
-          >
+          <button onClick={() => setShowAll(true)} className="btn btn-primary">
             Показать все марки
           </button>
         </div>
@@ -53,4 +56,3 @@ const CarMarksGrid = () => {
 };
 
 export default CarMarksGrid;
- 
