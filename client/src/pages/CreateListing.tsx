@@ -42,6 +42,7 @@ const MAX_IMAGES = 5;
 
 const CreateListing: React.FC = () => {
   const navigate = useNavigate();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [formData, setFormData] = useState<ListingFormData>({
     title: '',
     description: '',
@@ -57,6 +58,16 @@ const CreateListing: React.FC = () => {
     images: [],
   });
   const [selectedModel, setSelectedModel] = useState<CarModel | null>(null);
+
+  // Отслеживаем изменение размера окна
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const { data: marksData } = useQuery({
     queryKey: ['carMarks'],
@@ -124,9 +135,7 @@ const CreateListing: React.FC = () => {
   };
 
   const formatNumber = (value: string): string => {
-    // Удаляем все нецифровые символы
     const numbers = value.replace(/\D/g, '');
-    // Форматируем число с разделителями
     return numbers.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   };
 
@@ -137,15 +146,14 @@ const CreateListing: React.FC = () => {
     const { value } = e.target;
     const formattedValue = formatNumber(value);
     setFormData(prev => ({
-        ...prev,
+      ...prev,
       [field]: formattedValue
-      }));
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Проверяем обязательные поля
     if (!formData.brand || !formData.model) {
       alert('Пожалуйста, выберите марку и модель автомобиля');
       return;
@@ -156,27 +164,23 @@ const CreateListing: React.FC = () => {
       return;
     }
     
-    // Создаем FormData для отправки файлов
     const formDataToSend = new FormData();
     
-    // Добавляем все поля формы
     Object.entries(formData).forEach(([key, value]) => {
       if (key !== 'images') {
-        // Удаляем точки из числовых значений перед отправкой
         if (key === 'price' || key === 'mileage') {
           formDataToSend.append(key, value.replace(/\./g, ''));
         } else {
-        formDataToSend.append(key, value);
+          formDataToSend.append(key, value);
         }
       }
     });
 
-    // Добавляем изображения
     formData.images.forEach((file) => {
       if (file instanceof File) {
         formDataToSend.append('images', file);
       }
-      });
+    });
 
     try {
       await createListingMutation.mutateAsync(formDataToSend);
@@ -211,44 +215,53 @@ const CreateListing: React.FC = () => {
   };
 
   if (!marksData) {
-    return <div className="text-center">Загрузка марок автомобилей...</div>;
+    return (
+      <div className="flex justify-center items-center min-h-[50vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Загрузка марок автомобилей...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <h1 className="text-2xl font-bold mb-8">Создать объявление</h1>
-        <form onSubmit={handleSubmit} className="space-y-6">
-        <CarSelect
-          selectedMarkId={formData.brand}
-          selectedModelId={formData.model}
-          onMarkChange={handleMarkChange}
-          onModelChange={handleModelChange}
-        />
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+          <h2 className="text-lg font-semibold mb-4">Основная информация</h2>
+          <CarSelect
+            selectedMarkId={formData.brand}
+            selectedModelId={formData.model}
+            onMarkChange={handleMarkChange}
+            onModelChange={handleModelChange}
+          />
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div>
               <label htmlFor="year" className="block text-sm font-medium text-gray-700">
                 Год выпуска
               </label>
-            <select
+              <select
                 id="year"
                 name="year"
                 value={formData.year}
                 onChange={handleChange}
                 required
-              className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1"
-              disabled={!selectedModel}
-            >
-              <option value="">Выберите год</option>
-              {selectedModel && Array.from(
-                { length: (selectedModel['year-to'] || new Date().getFullYear()) - selectedModel['year-from'] + 1 },
-                (_, i) => selectedModel['year-from'] + i
-              ).map(year => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
+                className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={!selectedModel}
+              >
+                <option value="">Выберите год</option>
+                {selectedModel && Array.from(
+                  { length: (selectedModel['year-to'] || new Date().getFullYear()) - selectedModel['year-from'] + 1 },
+                  (_, i) => selectedModel['year-from'] + i
+                ).map(year => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -256,35 +269,38 @@ const CreateListing: React.FC = () => {
                 Пробег (км)
               </label>
               <input
-              type="text"
+                type="text"
                 id="mileage"
                 name="mileage"
                 value={formData.mileage}
-              onChange={(e) => handleNumberChange(e, 'mileage')}
+                onChange={(e) => handleNumberChange(e, 'mileage')}
                 required
-              placeholder="0"
-              className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1"
+                placeholder="0"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
 
-          <div>
+          <div className="mt-4">
             <label htmlFor="price" className="block text-sm font-medium text-gray-700">
-            Цена (₽)
+              Цена (₽)
             </label>
             <input
-            type="text"
+              type="text"
               id="price"
               name="price"
               value={formData.price}
-            onChange={(e) => handleNumberChange(e, 'price')}
+              onChange={(e) => handleNumberChange(e, 'price')}
               required
-            placeholder="0"
-            className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1"
+              placeholder="0"
+              className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 gap-4">
+        <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+          <h2 className="text-lg font-semibold mb-4">Характеристики</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="fuelType" className="block text-sm font-medium text-gray-700">
                 Тип топлива
@@ -295,7 +311,7 @@ const CreateListing: React.FC = () => {
                 value={formData.fuelType}
                 onChange={handleChange}
                 required
-                className="input mt-1"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Выберите тип топлива</option>
                 <option value="Бензин">Бензин</option>
@@ -316,7 +332,7 @@ const CreateListing: React.FC = () => {
                 value={formData.transmission}
                 onChange={handleChange}
                 required
-                className="input mt-1"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Выберите коробку передач</option>
                 <option value="Механика">Механика</option>
@@ -327,7 +343,7 @@ const CreateListing: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div>
               <label htmlFor="color" className="block text-sm font-medium text-gray-700">
                 Цвет
@@ -339,7 +355,7 @@ const CreateListing: React.FC = () => {
                 value={formData.color}
                 onChange={handleChange}
                 required
-                className="input mt-1"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -354,11 +370,10 @@ const CreateListing: React.FC = () => {
               />
             </div>
           </div>
+        </div>
 
-          <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Фотографии (максимум {MAX_IMAGES})
-          </label>
+        <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+          <h2 className="text-lg font-semibold mb-4">Фотографии</h2>
           <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
             <div className="space-y-1 text-center">
               <div className="flex text-sm text-gray-600">
@@ -367,13 +382,13 @@ const CreateListing: React.FC = () => {
                   className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500"
                 >
                   <span>Загрузить фотографии</span>
-            <input
+                  <input
                     id="images"
                     name="images"
-              type="file"
-              multiple
-              accept="image/*"
-              onChange={handleImageChange}
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    onChange={handleImageChange}
                     className="sr-only"
                     disabled={formData.images?.length === MAX_IMAGES}
                   />
@@ -386,7 +401,7 @@ const CreateListing: React.FC = () => {
             </div>
           </div>
           {formData.images && formData.images.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {formData.images.map((file, index) => (
                 <div key={index} className="relative">
                   <img
@@ -404,35 +419,33 @@ const CreateListing: React.FC = () => {
                     </svg>
                   </button>
                 </div>
-                ))}
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+        </div>
 
-          <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700">
-              Описание
-            </label>
-            <textarea
-              id="description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              required
-              rows={4}
-              className="input mt-1"
-              placeholder="Опишите состояние автомобиля, комплектацию, историю обслуживания и другие важные детали"
-            />
-          </div>
+        <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+          <h2 className="text-lg font-semibold mb-4">Описание</h2>
+          <textarea
+            id="description"
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            required
+            rows={4}
+            className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Опишите состояние автомобиля, комплектацию, историю обслуживания и другие важные детали"
+          />
+        </div>
 
-          <button
-            type="submit"
-            className="w-full bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700"
-            disabled={createListingMutation.isPending}
-          >
-            {createListingMutation.isPending ? 'Создание...' : 'Создать объявление'}
-          </button>
-        </form>
+        <button
+          type="submit"
+          className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          disabled={createListingMutation.isPending}
+        >
+          {createListingMutation.isPending ? 'Создание...' : 'Создать объявление'}
+        </button>
+      </form>
     </div>
   );
 };

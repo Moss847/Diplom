@@ -3,23 +3,23 @@ export const normalizePhone = (phone: string): string => {
   // Remove all non-digit characters
   const digits = phone.replace(/\D/g, '');
   
-  // If number starts with 8, replace it with +7
+  // If number starts with 8, replace it with 7
   if (digits.startsWith('8')) {
-    return '+7' + digits.slice(1);
+    return '7' + digits.slice(1);
   }
   
-  // If number starts with 7, add + prefix
+  // If number starts with 7, return as is
   if (digits.startsWith('7')) {
-    return '+' + digits;
+    return digits;
   }
   
-  // If number doesn't start with 7 or 8, assume it's a local number and add +7
-  return '+7' + digits;
+  // If number doesn't start with 7 or 8, assume it's a local number and add 7
+  return '7' + digits;
 };
 
 export const validatePhone = (phone: string): boolean => {
-  // Accept both +7XXXXXXXXXX and 8XXXXXXXXXX formats
-  const phoneRegex = /^(\+7|8)[0-9]{10}$/;
+  // Accept both 7XXXXXXXXXX and 8XXXXXXXXXX formats
+  const phoneRegex = /^[78][0-9]{10}$/;
   return phoneRegex.test(phone);
 };
 
@@ -29,7 +29,7 @@ export const getPhoneError = (phone: string): string | null => {
     return 'Номер телефона обязателен';
   }
   if (!validatePhone(phone)) {
-    return 'Введите корректный российский номер телефона (+7XXXXXXXXXX или 8XXXXXXXXXX)';
+    return 'Введите корректный российский номер телефона (7XXXXXXXXXX или 8XXXXXXXXXX)';
   }
   return null;
 };

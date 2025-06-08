@@ -39,6 +39,7 @@ interface UpdateProfilePayload {
 const Profile: React.FC = () => {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useSelector((state: RootState) => state.auth);
   const dispatch = useDispatch<AppDispatch>();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [formData, setFormData] = useState<ProfileFormData>({
     firstName: '',
     lastName: '',
@@ -48,6 +49,16 @@ const Profile: React.FC = () => {
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  // Отслеживаем изменение размера окна
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -110,7 +121,7 @@ const Profile: React.FC = () => {
   };
 
   const handleDeleteListing = async (id: string) => {
-    if (window.confirm('Are you sure you want to delete this listing?')) {
+    if (window.confirm('Вы уверены, что хотите удалить это объявление?')) {
       try {
         await listings.permanentDeleteListing(id);
         queryClient.invalidateQueries({ queryKey: ['userListings'] });
@@ -124,7 +135,7 @@ const Profile: React.FC = () => {
     return (
       <div className="flex justify-center items-center min-h-[50vh]">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
           <p className="mt-4 text-gray-600">Загрузка профиля...</p>
         </div>
       </div>
@@ -140,11 +151,11 @@ const Profile: React.FC = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <div className="card">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
         <h1 className="text-2xl font-bold mb-6">Профиль</h1>
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">
                 Имя
@@ -156,7 +167,7 @@ const Profile: React.FC = () => {
                 value={formData.firstName}
                 onChange={handleChange}
                 required
-                className="input mt-1"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -171,7 +182,7 @@ const Profile: React.FC = () => {
                 value={formData.lastName}
                 onChange={handleChange}
                 required
-                className="input mt-1"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -187,7 +198,7 @@ const Profile: React.FC = () => {
               value={formData.email}
               disabled
               readOnly
-              className="input mt-1 bg-gray-100 cursor-not-allowed"
+              className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 bg-gray-100 cursor-not-allowed"
             />
           </div>
 
@@ -204,7 +215,7 @@ const Profile: React.FC = () => {
               inputMode="numeric"
               pattern="[0-9]*"
               maxLength={11}
-              className="input mt-1"
+              className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             {phoneError && (
               <p className="text-red-500 text-sm mt-1">{phoneError}</p>
@@ -214,9 +225,9 @@ const Profile: React.FC = () => {
           <button
             type="submit"
             disabled={updateProfileMutation.isPending}
-            className="btn btn-primary w-full"
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {updateProfileMutation.isPending ? 'Updating...' : 'Обновить данные'}
+            {updateProfileMutation.isPending ? 'Обновление...' : 'Обновить данные'}
           </button>
         </form>
       </div>
@@ -225,12 +236,12 @@ const Profile: React.FC = () => {
         <h2 className="text-2xl font-bold mb-6">Мои объявления</h2>
         {isLoadingListings ? (
           <div className="text-center py-4">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
             <p className="mt-2 text-gray-600">Загрузка объявлений...</p>
           </div>
         ) : (
           userListings?.data && userListings.data.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {userListings.data
                 .filter((listing) => !listing.deletedAt)
                 .map((listing) => (
@@ -240,15 +251,17 @@ const Profile: React.FC = () => {
                   onClick={() => navigate(`/listings/${listing.id}`)}
                 >
                   {listing.images?.[0] && (
-                    <img
-                      src={listing.images[0]}
-                      alt={listing.title}
-                      className="w-full h-48 object-cover"
-                    />
+                    <div className="relative aspect-[4/3]">
+                      <img
+                        src={listing.images[0]}
+                        alt={listing.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                   )}
-                  <div className="p-3">
+                  <div className="p-4">
                     <div className="flex justify-between items-start">
-                      <h3 className="text-base font-semibold truncate">
+                      <h3 className="text-base font-semibold line-clamp-2">
                         {listing.title}
                       </h3>
                       <button
@@ -256,28 +269,32 @@ const Profile: React.FC = () => {
                           e.stopPropagation();
                           handleDeleteListing(listing.id);
                         }}
-                        className="text-red-600 hover:text-red-800 transition-colors"
+                        className="text-red-600 hover:text-red-800 transition-colors ml-2 flex-shrink-0"
                       >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
                       </button>
                     </div>
-                    <p className="text-lg font-bold text-blue-600 mt-1">
+                    <p className="text-lg font-bold text-blue-600 mt-2">
                       {listing.price.toLocaleString()} ₽
                     </p>
-                    <p className="text-gray-600 text-xs mt-1">
-                      {listing.year} год • {listing.mileage.toLocaleString()} км
-                    </p>
-                    <p className="text-gray-600 text-xs mt-1">
-                      {listing.location}
-                    </p>
+                    <div className="mt-2 space-y-1">
+                      <p className="text-gray-600 text-sm">
+                        {listing.year} год • {listing.mileage.toLocaleString()} км
+                      </p>
+                      <p className="text-gray-600 text-sm">
+                        {listing.location}
+                      </p>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-gray-600">Вы еще не создали ни одного объявления.</p>
+            <div className="text-center py-8 bg-white rounded-lg shadow-md">
+              <p className="text-gray-600">Вы еще не создали ни одного объявления.</p>
+            </div>
           )
         )}
       </div>

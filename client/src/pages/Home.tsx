@@ -8,7 +8,8 @@ import { RootState } from '../store';
 import { listings } from '../services/api';
 import ListingCard from '../components/ListingCard';
 
-const ITEMS_PER_PAGE = 35; // 5x7 grid
+const ITEMS_PER_PAGE = 25; // 5x7 grid
+const MOBILE_ITEMS_PER_PAGE = 10; // Количество марок для мобильной версии
 
 // Популярные марки, которые должны отображаться первыми
 const POPULAR_BRANDS = [
@@ -53,6 +54,17 @@ const Home: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
   const [showAll, setShowAll] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  // Отслеживаем изменение размера окна
+  React.useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const { data: carMarks, isLoading: isLoadingMarks, error: marksError } = useQuery({
     queryKey: ['carMarks'],
@@ -103,14 +115,16 @@ const Home: React.FC = () => {
     return a.name.localeCompare(b.name);
   });
 
-  const displayedMarks = showAll ? sortedMarks : sortedMarks.slice(0, ITEMS_PER_PAGE);
+  const displayedMarks = showAll 
+    ? sortedMarks 
+    : sortedMarks.slice(0, isMobile ? MOBILE_ITEMS_PER_PAGE : ITEMS_PER_PAGE);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
-      <div className="flex gap-8">
+      <div className="flex flex-col lg:flex-row gap-8">
         {/* Основной контент */}
-        <div className={`${isAuthenticated && user?.role !== 'ADMIN' ? 'w-3/4' : 'w-full'}`}>
-          <div className="grid grid-cols-5 gap-4">
+        <div className="w-full">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {displayedMarks?.map((mark: CarMark) => (
               <div
                 key={mark.id}
@@ -124,7 +138,7 @@ const Home: React.FC = () => {
             ))}
           </div>
 
-          {!showAll && carMarks && carMarks.length > ITEMS_PER_PAGE && (
+          {!showAll && carMarks && carMarks.length > (isMobile ? MOBILE_ITEMS_PER_PAGE : ITEMS_PER_PAGE) && (
             <div className="text-center mt-8">
               <button
                 className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors"
@@ -138,8 +152,8 @@ const Home: React.FC = () => {
           {/* Случайные объявления */}
           {!isLoadingListings && randomListings && randomListings.length > 0 && (
             <div className="mt-12">
-              <h2 className="text-3xl font-bold mb-6">Случайные объявления</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <h2 className="text-2xl md:text-3xl font-bold mb-6">Случайные объявления</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {randomListings.map((listing: any) => (
                   <div 
                     key={listing.id}
@@ -174,9 +188,9 @@ const Home: React.FC = () => {
           )}
         </div>
 
-        {/* Секция избранного для авторизованных пользователей */}
-        {isAuthenticated && user?.role !== 'ADMIN' && (
-          <div className="w-1/4">
+        {/* Секция избранного для авторизованных пользователей - показывается только на десктопе */}
+        {isAuthenticated && user?.role !== 'ADMIN' && !isMobile && (
+          <div className="hidden lg:block lg:w-1/4">
             <div className="bg-white rounded-lg shadow-md p-4 sticky top-4">
               <h2 className="text-xl font-semibold mb-4 flex items-center">
                 <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">

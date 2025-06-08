@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
@@ -6,6 +6,7 @@ import { listings } from '../services/api';
 import { RootState } from '../store';
 import type { Listing } from '../types/api';
 import { normalizePhone } from '../utils/validation';
+import ListingCard from '../components/ListingCard';
 
 const ListingDetails: React.FC = () => {
   const { id } = useParams();
@@ -15,6 +16,17 @@ const ListingDetails: React.FC = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showSellerInfo, setShowSellerInfo] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  // Отслеживаем изменение размера окна
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const { data: listing, isLoading } = useQuery({
     queryKey: ['listing', id],
@@ -132,15 +144,16 @@ const ListingDetails: React.FC = () => {
   const isOwnListing = user?.id === data.user?.id;
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="card">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Галерея изображений */}
           <div className="space-y-4">
             <div className="relative">
               <img
                 src={data.images[currentImageIndex]}
                 alt={`${data.title} - Image ${currentImageIndex + 1}`}
-                className="w-full h-96 object-cover rounded-lg"
+                className="w-full h-64 sm:h-96 object-cover rounded-lg"
               />
               {data.images.length > 1 && (
                 <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
@@ -148,7 +161,7 @@ const ListingDetails: React.FC = () => {
                     <button
                       key={index}
                       onClick={() => setCurrentImageIndex(index)}
-                      className={`w-3 h-3 rounded-full ${
+                      className={`w-2 h-2 sm:w-3 sm:h-3 rounded-full ${
                         currentImageIndex === index ? 'bg-white' : 'bg-white/50'
                       }`}
                     />
@@ -156,13 +169,14 @@ const ListingDetails: React.FC = () => {
                 </div>
               )}
             </div>
+            
             {data.images.length > 1 && (
               <div className="flex space-x-2 overflow-x-auto pb-2">
                 {data.images.map((image, index) => (
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
-                    className={`flex-shrink-0 w-20 h-20 ${
+                    className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 ${
                       currentImageIndex === index ? 'ring-2 ring-primary-600' : ''
                     }`}
                   >
@@ -176,12 +190,13 @@ const ListingDetails: React.FC = () => {
               </div>
             )}
           </div>
-          
+
+          {/* Информация об объявлении */}
           <div className="space-y-6">
             <div className="flex justify-between items-start">
               <div>
-                <h1 className="text-2xl font-bold">{data.title}</h1>
-                <p className="text-3xl font-bold text-primary-600 mt-2">
+                <h1 className="text-xl sm:text-2xl font-bold">{data.title}</h1>
+                <p className="text-2xl sm:text-3xl font-bold text-primary-600 mt-2">
                   {data.price.toLocaleString()} ₽
                 </p>
               </div>
@@ -192,7 +207,7 @@ const ListingDetails: React.FC = () => {
                     className={`p-2 rounded-full ${
                       isFavorite ? 'text-red-500' : 'text-gray-400'
                     } hover:text-red-500 transition-colors`}
-                    title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                    title={isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'}
                   >
                     <svg
                       className="w-6 h-6"
@@ -215,7 +230,7 @@ const ListingDetails: React.FC = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div>
                 <p className="text-sm text-gray-600">Марка</p>
                 <p className="font-medium">{data.brandName}</p>
@@ -255,31 +270,32 @@ const ListingDetails: React.FC = () => {
               <p className="text-gray-700">{data.description}</p>
             </div>
 
-            <button
-              onClick={() => setShowSellerInfo(true)}
-              className="btn w-full mb-4"
-              style={{ backgroundColor: '#01a749', color: 'white' }}
-            >
-              Показать информацию о продавце
-            </button>
-
-            {!isOwnListing && user?.role !== 'ADMIN' && (
+            <div className="space-y-4">
               <button
-                onClick={handleContactClick}
-                className="btn btn-primary w-full"
+                onClick={() => setShowSellerInfo(true)}
+                className="w-full py-2 px-4 bg-[#01a749] text-white rounded-md hover:bg-[#018a3d] transition-colors"
               >
-                {isAuthenticated ? 'Связаться с продавцом' : 'Войти, чтобы связаться с продавцом'}
+                Показать информацию о продавце
               </button>
-            )}
 
-            {user?.role === 'ADMIN' && (
-              <button
-                onClick={handleDeleteListing}
-                className="btn btn-danger w-full mt-4"
-              >
-                Удалить объявление (Админ)
-              </button>
-            )}
+              {!isOwnListing && user?.role !== 'ADMIN' && (
+                <button
+                  onClick={handleContactClick}
+                  className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                >
+                  {isAuthenticated ? 'Связаться с продавцом' : 'Войти, чтобы связаться с продавцом'}
+                </button>
+              )}
+
+              {user?.role === 'ADMIN' && (
+                <button
+                  onClick={handleDeleteListing}
+                  className="w-full py-2 px-4 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors mt-4"
+                >
+                  Удалить объявление (Админ)
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -288,49 +304,44 @@ const ListingDetails: React.FC = () => {
       {similarListings?.data && similarListings.data.length > 0 && (
         <div className="mt-12">
           <h2 className="text-2xl font-bold mb-6">Похожие объявления</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {similarListings.data
-              .filter((item: Listing) => item.id !== id) // Исключаем текущее объявление
-              .slice(0, 3) // Показываем только 3 объявления
+              .filter((item: Listing) => item.id !== id)
+              .slice(0, 3)
               .map((item: Listing) => (
-                <div 
+                <ListingCard
                   key={item.id}
-                  className="bg-white rounded-lg shadow-md overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
-                  onClick={() => navigate(`/listings/${item.id}`)}
-                >
-                  {item.images?.[0] && (
-                    <img
-                      src={item.images[0]}
-                      alt={item.title}
-                      className="w-full h-48 object-cover"
-                    />
-                  )}
-                  <div className="p-3">
-                    <h3 className="text-base font-semibold truncate">
-                      {item.title}
-                    </h3>
-                    <p className="text-lg font-bold text-blue-600 mt-1">
-                      {item.price.toLocaleString()} ₽
-                    </p>
-                    <p className="text-gray-600 text-xs mt-1">
-                      {item.year} год • {item.mileage.toLocaleString()} км
-                    </p>
-                    <p className="text-gray-600 text-xs mt-1">
-                      {item.location}
-                    </p>
-                  </div>
-                </div>
+                  listing={{
+                    ...item,
+                    user: {
+                      firstName: item.user?.firstName || '',
+                      lastName: item.user?.lastName || '',
+                    },
+                  }}
+                  isFavorite={favorites?.data.some((fav: Listing) => fav.id === item.id) || false}
+                  onFavoriteClick={() => {
+                    if (isAuthenticated) {
+                      if (favorites?.data.some((fav: Listing) => fav.id === item.id)) {
+                        listings.removeFromFavorites(item.id);
+                      } else {
+                        listings.addToFavorites(item.id);
+                      }
+                    } else {
+                      navigate('/login');
+                    }
+                  }}
+                />
               ))}
           </div>
         </div>
       )}
 
-      {/* Seller Information Modal */}
+      {/* Модальное окно с информацией о продавце */}
       {showSellerInfo && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
             <div className="flex justify-between items-start mb-4">
-              <h2 className="text-xl font-semibold">Seller Information</h2>
+              <h2 className="text-xl font-semibold">Информация о продавце</h2>
               <button
                 onClick={() => setShowSellerInfo(false)}
                 className="text-gray-500 hover:text-gray-700"

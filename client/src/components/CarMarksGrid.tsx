@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { carsApi } from "../services/carsApi";
 
-const ITEMS_PER_PAGE = 35; // 7x5 сеткаf
+const ITEMS_PER_PAGE = 35; // 7x5 сетка
 
 const CarMarksGrid = () => {
   const [showAll, setShowAll] = useState(false);
